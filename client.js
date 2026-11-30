@@ -82,6 +82,16 @@ window.__ModuleLoader__.load({
       '.qp-advice{margin-top:7px;font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.5}',
       '.qp-advice[data-tone="danger"]{color:var(--dsw-alias-state-error-primary)}',
       '.qp-advice[data-tone="warn"]{color:var(--dsw-alias-state-warning-primary,#c9a45c)}',
+      '.qp-budgets{margin-top:10px;border-top:1px solid var(--dsw-alias-border-l1);padding-top:8px}',
+      '.qp-budgets-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dsw-alias-label-tertiary)}',
+      '.qp-budget-row{margin-top:7px}',
+      '.qp-budget-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}',
+      '.qp-budget-track{position:relative;height:6px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden;margin:5px 0 3px}',
+      '.qp-budget-fill{height:100%;border-radius:999px;background:var(--dsw-alias-state-success-primary,var(--dsw-alias-brand-primary));transition:width .2s ease}',
+      '.qp-budget-fill[data-tone="warn"]{background:var(--dsw-alias-state-warning-primary,#c9a45c)}',
+      '.qp-budget-fill[data-tone="danger"]{background:var(--dsw-alias-state-error-primary)}',
+      '.qp-budget-fill[data-tone="muted"]{background:var(--dsw-alias-label-tertiary);opacity:.5}',
+      '.qp-budget-meta{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}',
       '.qp-error{margin-top:8px;border-left:3px solid var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent);padding:7px 9px;border-radius:0 6px 6px 0;font-size:11.5px;line-height:1.5}',
       '.qp-today{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;padding:7px 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-base);font-size:11.5px}',
       '.qp-today b{font-size:13px;font-variant-numeric:tabular-nums}',
@@ -381,6 +391,36 @@ window.__ModuleLoader__.load({
           h('div', { className: 'qp-phasefill', 'data-peak': peak ? '1' : '0', style: { width: Math.round((phase.progress ?? 0) * 100) + '%' } })))
     }
 
+    const BUDGET_LABEL = { fiveHour: '5 小时', weekly: '本周', monthly: '本月' }
+    const BUDGET_ORDER = ['fiveHour', 'weekly', 'monthly']
+
+    function BudgetRow({ kind, budget, display }) {
+      const pct = budget.percent
+      const tone = pct === null ? 'muted' : pct >= 100 ? 'danger' : pct >= 80 ? 'warn' : 'ok'
+      const status = pct === null ? '—' : pct >= 100 ? '超预算' : pct >= 80 ? '接近上限' : '正常'
+      const used = budget.usedUsd === null ? '—' : fmtDisplayMoney(budget.usedUsd, 'USD', display)
+      const limit = fmtDisplayMoney(budget.limitUsd, 'USD', display)
+      return h('div', { className: 'qp-budget-row' },
+        h('div', { className: 'qp-budget-head' },
+          h('span', null, BUDGET_LABEL[kind] || kind),
+          h('span', { className: 'qp-chip', 'data-tone': tone }, status)),
+        h('div', { className: 'qp-budget-track' },
+          h('div', { className: 'qp-budget-fill', 'data-tone': tone, style: { width: clamp(pct ?? 0, 0, 100) + '%' } })),
+        h('div', { className: 'qp-budget-meta' },
+          h('span', null, used + ' / ' + limit),
+          h('span', null, pct === null ? '—' : fmtPct(pct))))
+    }
+
+    function BudgetPanel({ budgets, display }) {
+      const windows = budgets?.windows
+      if (!windows || !BUDGET_ORDER.some((kind) => windows[kind])) return null
+      return h('div', { className: 'qp-budgets' },
+        h('div', { className: 'qp-budgets-head' },
+          h('span', null, '消费预算'),
+          h('span', { className: 'qp-muted' }, '按本地账本估算')),
+        BUDGET_ORDER.filter((kind) => windows[kind]).map((kind) => h(BudgetRow, { key: kind, kind, budget: windows[kind], display })))
+    }
+
     function DeepSeekCard({ source, config }) {
       const display = config?.display ?? {}
       if (!source) return null
@@ -405,6 +445,7 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '本月花费（本地账本）'), h('div', { className: 'qp-box-value' }, spend ? fmtDisplayMoney(spend.monthCost, 'USD', display) : '—')),
                 h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '日均'), h('div', { className: 'qp-box-value' }, spend?.dailyAverage ? fmtDisplayMoney(spend.dailyAverage, 'USD', display) : '—')),
                 h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '按日均可撑'), h('div', { className: 'qp-box-value' }, runway !== null && Number.isFinite(runway) ? Math.floor(runway) + ' 天' : '—'))),
+              h(BudgetPanel, { budgets: source.budgets, display }),
               h('div', { className: 'qp-note' }, '余额来自官方 /user/balance；花费来自 cost-meter 账本，仅作参考。'))
             : h('div', { className: 'qp-empty' }, '暂无余额数据。'))
     }
@@ -429,6 +470,15 @@ window.__ModuleLoader__.load({
       const patchGo = (patch) => setDraft({ ...draft, sources: { ...draft.sources, opencodeGo: { ...go, ...patch } } })
       const patchGoWindow = (kind, value) => patchGo({ windows: { ...go.windows, [kind]: value } })
       const patchDs = (patch) => setDraft({ ...draft, sources: { ...draft.sources, deepseekOfficial: { ...ds, ...patch } } })
+      const patchDsBudget = (kind, value) => patchDs({ budgets: { ...(ds.budgets ?? {}), [kind]: Number(value) || 0 } })
+      const patchBudgetCurrency = (next) => {
+        const from = ds.budgetCurrency ?? 'USD'
+        if (next === from) return
+        const rate = Number(draft.display.exchangeRate) || 6.66
+        const factor = from === 'USD' && next === 'CNY' ? rate : from === 'CNY' && next === 'USD' ? 1 / rate : 1
+        const budgets = Object.fromEntries(Object.entries(ds.budgets ?? {}).map(([kind, value]) => [kind, Math.round((Number(value) || 0) * factor * 100) / 100]))
+        patchDs({ budgetCurrency: next, budgets })
+      }
       const models = (state.sources?.find((item) => item.id === 'opencode-go')?.models ?? [])
         .filter((id) => !/embedding|decision/i.test(id))
       return h('div', { className: 'qp-settings' },
@@ -475,6 +525,26 @@ window.__ModuleLoader__.load({
           h('div', { className: 'qp-row' },
             h('label', { className: 'qp-check' }, h('input', { type: 'checkbox', checked: ds.showLocalSpend !== false, onChange: (e) => patchDs({ showLocalSpend: e.target.checked }) }), '显示本地账本花费与可撑天数')),
           h('div', { className: 'qp-note' }, '本地花费来自 cost-meter 账本，只读；余额来自官方余额接口。')),
+        h('div', { className: 'qp-fieldset', style: { display: providerSheet === 'deepseek-official' ? '' : 'none' } },
+          h('h3', null, '消费预算（充值式）'),
+          h('div', { className: 'qp-row' },
+            h('label', null, '预算币种'),
+            h('select', {
+              className: 'qp-select', value: ds.budgetCurrency ?? 'USD',
+              onChange: (e) => patchBudgetCurrency(e.target.value),
+            },
+              h('option', { value: 'USD' }, '美元 USD'),
+              h('option', { value: 'CNY' }, '人民币 CNY')),
+            h('span', { className: 'qp-muted' }, '0 = 不启用')),
+          BUDGET_ORDER.map((kind) => h('div', { key: kind, className: 'qp-row' },
+            h('label', null, BUDGET_LABEL[kind] + '预算'),
+            h('input', {
+              className: 'qp-input', type: 'number', min: 0, max: 1e9, step: 0.01,
+              value: ds.budgets?.[kind] ?? 0,
+              onChange: (e) => patchDsBudget(kind, e.target.value),
+            }),
+            h('span', { className: 'qp-muted' }, ds.budgetCurrency === 'CNY' ? '¥' : '$'))),
+          h('div', { className: 'qp-note' }, '金额按 cost-meter 本地账本估算：5 小时为滚动窗口，周/月按自然周/月；填写 0 表示不启用。显示时按上方「显示货币」和汇率换算；切换预算币种会按汇率换算已有金额。')),
         h('div', { className: 'qp-fieldset' },
           h('h3', null, '外观与金额'),
           h('div', { className: 'qp-row' },

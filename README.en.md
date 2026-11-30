@@ -13,6 +13,7 @@ Percentages and reset times come from the official usage endpoint; the plugin do
 - Three windows: 5 hours, this week, this month. Each shows used %, elapsed time %, pace and projected end-of-window usage.
 - Pace = used % ÷ elapsed %. Above the threshold it turns red and reports an estimated time to the limit plus a slowdown suggestion.
 - A permanent card at the bottom left: DeepSeek peak/off-peak state, balance, today's spend, and three Go progress rows. The white tick marks elapsed time.
+- DeepSeek prepaid budgets: set separate spend limits for 5 hours, this week and this month, in USD or CNY.
 - Peak hours: weekdays 09:00–12:00 and 14:00–18:00 Beijing time. Everything else, weekends and Chinese public holidays are off-peak. DeepSeek official is half price off-peak; Go is 2× during peak.
 - Four card themes, default Forest. CNY by default; USD and the exchange rate are configurable.
 - The pacing view and settings use one sheet per provider.
@@ -41,7 +42,7 @@ The first query sends a 1-token request to read the plan tier and allowance mult
 Each provider has its own sheet:
 
 - OpenCode Go: windows, plan tier, primary model, amount toggle.
-- DeepSeek official: local ledger spend, balance.
+- DeepSeek official: balance, local ledger spend, 5-hour / weekly / monthly budgets and budget currency (USD / CNY).
 - Appearance and amounts: card theme, display currency, exchange rate.
 - Refresh and alerts: refresh interval, fast/limit thresholds.
 
@@ -54,6 +55,8 @@ OpenCode Go normalizes quota percentages by each model's monthly allowance. Deep
 Go charges `allowance`, not the token list price. On Go Plus, the observed `allowance` was about 1.2× `list_cost`. The plugin shows plan consumption as official percentage × window allowance, and puts the list price on the same today row.
 
 DeepSeek balance comes from the official balance endpoint. Today/month spend comes from the cost-meter ledger. Amounts default to CNY; Go allowances stay in USD.
+
+Prepaid budgets are estimated from session timestamps in the cost-meter ledger: 5 hours is a rolling window, the week is the calendar week and the month is the calendar month. Set 0 to disable a window. Budgets can be entered in USD or CNY; the card converts them to the display currency and exchange rate.
 
 ## Data sources
 

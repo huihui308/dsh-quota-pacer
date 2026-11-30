@@ -47,6 +47,8 @@ const DEFAULT_CONFIG = {
       enabled: true,
       label: 'DeepSeek 官方',
       showLocalSpend: true,
+      budgetCurrency: 'USD',
+      budgets: { fiveHour: 0, weekly: 0, monthly: 0 },
     },
   },
   display: { refreshMinutes: 5, theme: 'forest', currency: 'CNY', exchangeRate: 6.66 },
@@ -110,6 +112,12 @@ export function normalizeConfig(raw) {
         enabled: bool(dsRaw.enabled, true),
         label: text(dsRaw.label, 40) || 'DeepSeek 官方',
         showLocalSpend: bool(dsRaw.showLocalSpend, true),
+        budgetCurrency: dsRaw.budgetCurrency === 'CNY' ? 'CNY' : 'USD',
+        budgets: {
+          fiveHour: numberIn(dsRaw.budgets?.fiveHour, 0, 1e9, 0),
+          weekly: numberIn(dsRaw.budgets?.weekly, 0, 1e9, 0),
+          monthly: numberIn(dsRaw.budgets?.monthly, 0, 1e9, 0),
+        },
         holidays: holidaysOf(dsRaw.holidays),
         apiKey: text(dsRaw.apiKey, 300),
       },
@@ -237,7 +245,23 @@ async function buildGoSource(ctx, config, now) {
   }
 }
 
-async function buildDeepSeekSource(ctx, config, now) {
+function budgetInfo(amount, currency, usedUsd, display) {
+  const value = Number(amount)
+  if (!Number.isFinite(value) || value <= 0) return null
+  const rate = Number(display?.exchangeRate) || 6.66
+  const limitUsd = currency === 'CNY' ? value / rate : value
+  const used = Number.isFinite(usedUsd) ? usedUsd : null
+  return {
+    amount: value,
+    currency,
+    usedUsd: used,
+    limitUsd,
+    percent: used === null || limitUsd <= 0 ? null : (used / limitUsd) * 100,
+    remainingUsd: used === null ? null : Math.max(limitUsd - used, 0),
+  }
+}
+
+async function buildDeepSeekSource(ctx, config, display, now) {
   const base = {
     id: 'deepseek-official',
     label: config.label,
@@ -256,12 +280,23 @@ async function buildDeepSeekSource(ctx, config, now) {
   } catch (error) {
     return { ...base, status: 'error', error: error instanceof Error ? error.message : String(error) }
   }
-  if (config.showLocalSpend) {
+  const hasBudgets = ['fiveHour', 'weekly', 'monthly'].some((kind) => Number(config.budgets?.[kind]) > 0)
+  if (config.showLocalSpend || hasBudgets) {
     try {
       base.localSpend = await deepseek.readLocalSpend()
     } catch {
       base.localSpend = null
     }
+  }
+  if (hasBudgets) {
+    const spend = base.localSpend
+    const used = { fiveHour: spend?.fiveHourCost, weekly: spend?.weekCost, monthly: spend?.monthCost }
+    const windows = {}
+    for (const [kind, amount] of Object.entries(config.budgets ?? {})) {
+      const info = budgetInfo(amount, config.budgetCurrency, used[kind], display)
+      if (info) windows[kind] = info
+    }
+    base.budgets = { currency: config.budgetCurrency, windows }
   }
   return base
 }
@@ -307,7 +342,7 @@ export async function buildState(ctx, config, { force = false } = {}) {
   await ensureTier(ctx, config)
   const sources = []
   if (config.sources.opencodeGo.enabled) sources.push(await buildGoSource(ctx, config.sources.opencodeGo, now))
-  if (config.sources.deepseekOfficial.enabled) sources.push(await buildDeepSeekSource(ctx, config.sources.deepseekOfficial, now))
+  if (config.sources.deepseekOfficial.enabled) sources.push(await buildDeepSeekSource(ctx, config.sources.deepseekOfficial, config.display, now))
   const state = {
     version: 1,
     generatedAt: now,
