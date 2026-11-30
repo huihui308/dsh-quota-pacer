@@ -57,7 +57,7 @@ window.__ModuleLoader__.load({
       '.qp-dot[data-status="error"],.qp-dot[data-status="key-missing"]{background:var(--dsw-alias-state-error-primary)}',
       '.qp-chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:10.5px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-base)}',
       '.qp-chip[data-tone="ok"]{color:var(--dsw-alias-state-success-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 40%,transparent)}',
-      '.qp-chip[data-tone="warn"]{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary)) 40%,transparent)}',
+      '.qp-chip[data-tone="warn"]{color:var(--dsw-alias-state-warning-primary,#c9a45c);border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#c9a45c) 40%,transparent)}',
       '.qp-chip[data-tone="danger"]{color:var(--dsw-alias-state-error-primary);border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 40%,transparent)}',
       '.qp-chip[data-tone="muted"]{opacity:.75}',
       '.qp-muted{color:var(--dsw-alias-label-tertiary);font-size:11px}',
@@ -68,7 +68,9 @@ window.__ModuleLoader__.load({
       '.qp-win-right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
       '.qp-bar{position:relative;height:8px;border-radius:5px;background:var(--dsw-alias-bg-layer-2);overflow:visible;margin:7px 0 5px}',
       '.qp-bar-fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--dsw-alias-brand-primary);transition:width .2s ease}',
-      '.qp-bar-fill[data-tone="warn"]{background:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary))}',
+      '.qp-bar-fill[data-tone="ok"]{background:var(--dsw-alias-state-success-primary,var(--dsw-alias-brand-primary))}',
+      '.qp-bar-fill[data-tone="warn"]{background:var(--dsw-alias-state-warning-primary,#c9a45c)}',
+      '.qp-bar-fill[data-tone="muted"]{background:var(--dsw-alias-label-tertiary);opacity:.5}',
       '.qp-bar-fill[data-tone="danger"]{background:var(--dsw-alias-state-error-primary)}',
       '.qp-time{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--dsw-alias-label-secondary);opacity:.7}',
       '.qp-time::after{content:"";position:absolute;top:-1px;left:-3px;width:7px;height:7px;border-radius:50%;background:var(--dsw-alias-label-secondary)}',
@@ -79,7 +81,7 @@ window.__ModuleLoader__.load({
       '.qp-metric-value{font-size:12.5px;font-weight:600;margin-top:1px;font-variant-numeric:tabular-nums}',
       '.qp-advice{margin-top:7px;font-size:11.5px;color:var(--dsw-alias-label-secondary);line-height:1.5}',
       '.qp-advice[data-tone="danger"]{color:var(--dsw-alias-state-error-primary)}',
-      '.qp-advice[data-tone="warn"]{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary))}',
+      '.qp-advice[data-tone="warn"]{color:var(--dsw-alias-state-warning-primary,#c9a45c)}',
       '.qp-error{margin-top:8px;border-left:3px solid var(--dsw-alias-state-error-primary);background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 8%,transparent);padding:7px 9px;border-radius:0 6px 6px 0;font-size:11.5px;line-height:1.5}',
       '.qp-today{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;padding:7px 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:7px;background:var(--dsw-alias-bg-base);font-size:11.5px}',
       '.qp-today b{font-size:13px;font-variant-numeric:tabular-nums}',
@@ -87,13 +89,13 @@ window.__ModuleLoader__.load({
       '.qp-balance-main{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}',
       '.qp-balance-main small{font-size:12px;font-weight:500;color:var(--dsw-alias-label-tertiary);margin-left:4px}',
       '.qp-phase{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--dsw-alias-border-l1);border-radius:8px;padding:7px 9px;margin:2px 0 6px;font-size:11.5px;background:var(--dsw-alias-bg-base)}',
-      '.qp-phase[data-peak="1"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary)) 38%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary)) 8%,transparent)}',
+      '.qp-phase[data-peak="1"]{border-color:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#c9a45c) 38%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#c9a45c) 8%,transparent)}',
       '.qp-phase[data-peak="0"]{border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 32%,transparent);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 7%,transparent)}',
       '.qp-phase-main{display:flex;align-items:center;gap:6px;min-width:0}',
       '.qp-phase-main b{font-size:12.5px}',
       '.qp-phase-next{margin-left:auto;color:var(--dsw-alias-label-tertiary);font-size:11px;white-space:nowrap}',
       '.qp-phasebar{height:4px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:hidden;margin:0 0 8px}',
-      '.qp-phasefill{height:100%;border-radius:999px;background:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary));transition:width .3s ease}',
+      '.qp-phasefill{height:100%;border-radius:999px;background:var(--dsw-alias-state-warning-primary,#c9a45c);transition:width .3s ease}',
       '.qp-phasefill[data-peak="0"]{background:var(--dsw-alias-state-success-primary)}',
       '.qp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px}',
       '.qp-box{border:1px solid var(--dsw-alias-border-l1);border-radius:7px;padding:7px 9px;background:var(--dsw-alias-bg-base)}',
@@ -127,7 +129,7 @@ window.__ModuleLoader__.load({
       '.qp-side-row{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;padding:2px 0;border-top:1px solid var(--dsw-alias-border-l1);line-height:1.3;min-width:0}',
       '.qp-side-name{width:50px;flex:0 0 auto;color:var(--dsw-alias-label-tertiary);font-size:10.5px}',
       '.qp-side-pill{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:1px 6px;font-size:10px;font-weight:600;white-space:nowrap}',
-      '.qp-side-pill[data-peak="1"]{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary));background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary)) 12%,transparent)}',
+      '.qp-side-pill[data-peak="1"]{color:var(--dsw-alias-state-warning-primary,#c9a45c);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#c9a45c) 12%,transparent)}',
       '.qp-side-pill[data-peak="0"]{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent)}',
       '.qp-side-next{margin-left:auto;font-size:10px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;flex:0 0 auto}',
       '.qp-side-go{margin-top:1px}',
@@ -138,18 +140,20 @@ window.__ModuleLoader__.load({
       '.qp-side-section{display:flex;align-items:center;gap:5px;padding:1px 0 0;font-size:9px;color:var(--dsw-alias-label-tertiary)}',
       '.qp-side-section-name{font-weight:650;color:var(--dsw-alias-label-secondary)}',
       '.qp-side-gophase{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:0 5px;font-size:9px;font-weight:600}',
-      '.qp-side-gophase[data-peak="1"]{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary));background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary)) 12%,transparent)}',
+      '.qp-side-gophase[data-peak="1"]{color:var(--dsw-alias-state-warning-primary,#c9a45c);background:color-mix(in srgb,var(--dsw-alias-state-warning-primary,#c9a45c) 12%,transparent)}',
       '.qp-side-gophase[data-peak="0"]{color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 12%,transparent)}',
       '.qp-side-win{display:flex;align-items:center;gap:5px;padding:1px 0;font-size:10px;line-height:1.15;min-width:0}',
       '.qp-side-win-label{width:20px;flex:0 0 auto;color:var(--dsw-alias-label-tertiary);font-size:9.5px}',
       '.qp-side-bar{position:relative;flex:1 1 auto;min-width:42px;height:5px;border-radius:999px;background:var(--dsw-alias-bg-layer-2);overflow:visible}',
       '.qp-side-fill{height:100%;min-width:3px;border-radius:999px;background:var(--dsw-alias-brand-primary)}',
-      '.qp-side-fill[data-tone="warn"]{background:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary))}',
+      '.qp-side-fill[data-tone="ok"]{background:var(--dsw-alias-state-success-primary,var(--dsw-alias-brand-primary))}',
+      '.qp-side-fill[data-tone="warn"]{background:var(--dsw-alias-state-warning-primary,#c9a45c)}',
+      '.qp-side-fill[data-tone="muted"]{background:var(--dsw-alias-label-tertiary);opacity:.5}',
       '.qp-side-fill[data-tone="danger"]{background:var(--dsw-alias-state-error-primary)}',
       '.qp-side-tick{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--dsw-alias-label-secondary);opacity:.65}',
       '.qp-side-win-pct{width:27px;flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-secondary)}',
       '.qp-side-win-pace{width:35px;flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums;color:var(--dsw-alias-label-tertiary)}',
-      '.qp-side-win-pace[data-tone="warn"]{color:var(--dsw-alias-state-warning-primary,var(--dsw-alias-brand-primary))}',
+      '.qp-side-win-pace[data-tone="warn"]{color:var(--dsw-alias-state-warning-primary,#c9a45c)}',
       '.qp-side-win-pace[data-tone="danger"]{color:var(--dsw-alias-state-error-primary)}',
       '.qp-side-win-empty{font-size:10px;color:var(--dsw-alias-label-tertiary)}',
       '.qp-side-error{margin-top:4px;font-size:10px;color:var(--dsw-alias-state-error-primary);line-height:1.4}',
@@ -254,6 +258,11 @@ window.__ModuleLoader__.load({
       return data
     }
 
+    function toneOf(result) {
+      if (!result || !result.ok) return 'muted'
+      return (VERDICT[result.verdict] ?? VERDICT.unknown).tone
+    }
+
     function retro(result) {
       if (!result || !result.ok) return '—'
       if (result.warmingUp) return '样本不足'
@@ -285,7 +294,7 @@ window.__ModuleLoader__.load({
       if (!result || !result.ok) return null
       const used = clamp(result.percent, 0, 100)
       const time = clamp(result.timePercent, 0, 100)
-      const tone = result.verdict === 'over' ? 'danger' : result.verdict === 'fast' ? 'warn' : ''
+      const tone = toneOf(result)
       return h('div', { className: 'qp-bar', role: 'img', 'aria-label': '已用 ' + fmtPct(result.percent) + '，时间 ' + fmtPct(result.timePercent) },
         h('div', { className: 'qp-bar-fill', 'data-tone': tone, style: { width: used + '%' } }),
         h('div', { className: 'qp-time', style: { left: time + '%' }, title: '时间进度 ' + fmtPct(result.timePercent) }))
@@ -580,7 +589,8 @@ window.__ModuleLoader__.load({
           list.length === 0
             ? h('div', { className: 'qp-side-win' }, h('span', { className: 'qp-side-win-label' }, '—'), h('span', { className: 'qp-side-win-empty' }, '暂无窗口'))
             : list.map(({ kind, result }) => {
-              const tone = result.verdict === 'over' ? 'danger' : result.verdict === 'fast' ? 'warn' : ''
+              const tone = toneOf(result)
+              const paceTone = tone === 'ok' ? '' : tone
               const label = WINDOW_LABEL[kind] || kind
               return h('div', {
                 className: 'qp-side-win', key: kind,
@@ -591,7 +601,7 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'qp-side-fill', 'data-tone': tone, style: { width: Math.min(100, Math.max(0, result.percent)) + '%' } }),
                   h('div', { className: 'qp-side-tick', style: { left: Math.min(100, Math.max(0, result.timePercent)) + '%' } })),
                 h('span', { className: 'qp-side-win-pct' }, Math.round(result.percent) + '%'),
-                h('span', { className: 'qp-side-win-pace', 'data-tone': tone }, fmtPace(result.pace)))
+                h('span', { className: 'qp-side-win-pace', 'data-tone': paceTone }, fmtPace(result.pace)))
             })) : null,
         error ? h('div', { className: 'qp-side-error' }, error) : null))
     }
