@@ -4,7 +4,7 @@ English · [中文](README.md)
 
 A DSH plugin that puts OpenCode Go's 5-hour, weekly and monthly quotas next to elapsed time, so you can see whether current usage will hit the limit before the window resets. It supports OpenCode Go and the DeepSeek official API.
 
-Percentages and reset times come from the official usage endpoint; the plugin doesn't re-price tokens. Version 0.1.0, tested on DSH 0.2.2-rc.5.
+Percentages and reset times come from the official usage endpoint; the plugin doesn't re-price tokens. Version 0.2.0, tested on DSH 0.2.2-rc.5.
 
 ![Sidebar card](docs/sidebar.png)
 
@@ -42,7 +42,7 @@ The first query sends a 1-token request to read the plan tier and allowance mult
 Each provider has its own sheet:
 
 - OpenCode Go: windows, plan tier, primary model, amount toggle.
-- DeepSeek official: balance, local ledger spend, 5-hour / weekly / monthly budgets and budget currency (USD / CNY).
+- DeepSeek official: balance, locally metered spend, 5-hour / weekly / monthly budgets and budget currency (USD / CNY).
 - Appearance and amounts: card theme, display currency, exchange rate.
 - Refresh and alerts: refresh interval, fast/limit thresholds.
 
@@ -54,9 +54,9 @@ OpenCode Go normalizes quota percentages by each model's monthly allowance. Deep
 
 Go charges `allowance`, not the token list price. On Go Plus, the observed `allowance` was about 1.2× `list_cost`. The plugin shows plan consumption as official percentage × window allowance, and puts the list price on the same today row.
 
-DeepSeek balance comes from the official balance endpoint. Today/month spend comes from the cost-meter ledger. Amounts default to CNY; Go allowances stay in USD.
+DeepSeek balance comes from the official balance endpoint. Today/month spend is metered by the plugin from local session logs: each `provider:model` call is priced from `/v1/models` (Go, including peak multipliers) or a built-in official price table. cost-meter is no longer required. Amounts default to CNY; Go allowances stay in USD.
 
-Prepaid budgets are estimated from session timestamps in the cost-meter ledger: 5 hours is a rolling window, the week is the calendar week and the month is the calendar month. Set 0 to disable a window. Budgets can be entered in USD or CNY; the card converts them to the display currency and exchange rate.
+Prepaid budgets are estimated from call timestamps in local session logs: 5 hours is a rolling window, the week is the calendar week and the month is the calendar month. Set 0 to disable a window. Budgets can be entered in USD or CNY; the card converts them to the display currency and exchange rate.
 
 ## Data sources
 
@@ -65,12 +65,14 @@ Prepaid budgets are estimated from session timestamps in the cost-meter ledger: 
 | 5h / weekly / monthly percentages and reset times | `https://opencode.ai/zen/go/v1/usage` |
 | Model prices, peak multipliers, monthly allowances | `https://opencode.ai/zen/go/v1/models` |
 | DeepSeek balance | `https://api.deepseek.com/user/balance` |
-| Local spend | `$DSH_HOME/storages/cost-meter/ledger.json` (read-only) |
+| Local spend | `$DSH_HOME/sessions/**/session[.vN].jsonl[.zstd]` (read-only, computed from usage events) |
+| Spend cache | `$DSH_HOME/quota-pacer/usage.json` (cursors and per-day aggregates) |
 
 ## Limits
 
 - Official percentages are integers, so amount reconciliation has a ±0.5% granularity.
-- Today/month spend depends on the cost-meter ledger. Without it, only official percentages are shown.
+- The first run backfills historical session logs in slices (about 1–2 seconds per refresh, usually done within a minute or two). Today's numbers are available immediately; week/month totals converge as the backfill completes.
+- Providers without a built-in price (such as Xiaomi token plans) count calls but contribute 0 cost, tracked in `unpricedCalls`.
 - With mixed models, amounts are normalized against the primary model's monthly allowance, not split per model.
 - The 5-hour window is treated as the official fixed 5-hour block.
 - Public holidays are handled as weekends by default. Add dates under `sources.*.holidays` if needed.

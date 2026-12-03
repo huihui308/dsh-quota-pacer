@@ -4,7 +4,7 @@
  * 数据：
  *  - OpenCode Go：官方 /zen/go/v1/usage 的 5h/周/月百分比与重置时间，
  *    以及 /zen/go/v1/models 的模型月度额度。
- *  - DeepSeek 官方：/user/balance 余额；本地账本仅作参考。
+ *  - DeepSeek 官方：/user/balance 余额；花费来自本机会话日志自记账。
  *
  * 浏览器通过 /quota-pacer/* 读取；鉴权沿用 connection.requestRejection。
  */
@@ -15,8 +15,8 @@ import { dirname, join } from 'node:path'
 import { computeWindow, DEFAULT_THRESHOLDS } from './lib/pacing.js'
 import * as go from './lib/opencode.js'
 import * as deepseek from './lib/deepseek.js'
-import { readLedgerSpend } from './lib/ledger.js'
 import { peakPhase } from './lib/peak.js'
+import { refreshUsage } from './lib/usage-meter.js'
 
 export const name = 'dsh-quota-pacer'
 export const inject = ['webServer', 'connection']
@@ -178,7 +178,42 @@ function windowLimit(kind, monthlyLimit) {
   return monthlyLimit
 }
 
-async function buildGoSource(ctx, config, now) {
+export function todayFromUsage(usage) {
+  const spend = usage?.go ?? null
+  if (!spend || (spend.todayCalls <= 0 && spend.todayCost <= 0)) return null
+  return {
+    listCost: spend.todayCost,
+    calls: spend.todayCalls,
+    input: spend.todayInput,
+    output: spend.todayOutput,
+    cacheRead: spend.todayCacheRead,
+  }
+}
+
+export function localSpendFrom(usage) {
+  const spend = usage?.official
+  if (!spend) return null
+  return {
+    ledgerAt: usage.updatedAt,
+    todayCost: spend.todayCost,
+    todayCalls: spend.todayCalls,
+    monthCost: spend.monthCost,
+    monthCalls: spend.monthCalls,
+    fiveHourCost: spend.fiveHourCost,
+    weekCost: spend.weekCost,
+    fiveHourStart: usage.fiveHourStart,
+    weekStart: usage.weekStart,
+    dailyAverage: spend.dailyAverage,
+    scan: {
+      complete: usage.complete,
+      pendingFiles: usage.pendingFiles,
+      totalFiles: usage.totalFiles,
+      unpricedCalls: usage.unpricedCalls,
+    },
+  }
+}
+
+async function buildGoSource(ctx, config, now, prefetchedModels = null, usage = null) {
   const base = {
     id: 'opencode-go',
     label: config.label,
@@ -198,9 +233,9 @@ async function buildGoSource(ctx, config, now) {
   base.keySource = resolved.source
   base.phase = peakPhase(now, { holidays: config.holidays, multiplier: { peak: 2, offPeak: 1 } })
   try {
-    const [usage, models] = await Promise.all([
+    const [usageWindows, models] = await Promise.all([
       go.fetchUsage(resolved.key),
-      go.fetchModels(resolved.key).catch(() => []),
+      prefetchedModels ? Promise.resolve(prefetchedModels) : go.fetchModels(resolved.key).catch(() => []),
     ])
     const model = go.findModel(models, config.primaryModel)
     const limit = model ? go.monthlyLimitOf(model, base.tier) : null
@@ -208,37 +243,28 @@ async function buildGoSource(ctx, config, now) {
     base.monthlyLimit = limit
     base.modelLimits = model?.go?.monthly_usage ?? null
     base.models = models.slice(0, 80).map((item) => item.id)
-    const spend = await readLedgerSpend(/^opencode-go:/)
-    if (spend) {
-      base.today = {
-        listCost: spend.todayCost,
-        allowanceCost: spend.todayCost * config.allowanceFactor,
-        calls: spend.todayCalls,
-        input: spend.todayInput,
-        output: spend.todayOutput,
-        cacheRead: spend.todayCacheRead,
-      }
-    }
+    const today = todayFromUsage(usage)
+    if (today) base.today = { ...today, allowanceCost: today.listCost * config.allowanceFactor }
     base.allowanceFactor = config.allowanceFactor
     base.showAmount = config.showAmount
     const map = { fiveHour: 'rolling', weekly: 'weekly', monthly: 'monthly' }
     for (const [kind, key] of Object.entries(map)) {
-      if (!config.windows[kind] || !usage[key]) continue
+      if (!config.windows[kind] || !usageWindows[key]) continue
       const result = computeWindow({
         kind,
-        percent: usage[key].percent,
-        resetsAt: usage[key].resetsAt,
+        percent: usageWindows[key].percent,
+        resetsAt: usageWindows[key].resetsAt,
         now,
         thresholds: config.thresholds,
         limit: windowLimit(kind, limit),
       })
       base.windows[kind] = {
         ...result,
-        status: usage[key].status,
+        status: usageWindows[key].status,
         windowLimit: windowLimit(kind, limit),
       }
     }
-    base.raw = usage
+    base.raw = usageWindows
     return base
   } catch (error) {
     return { ...base, status: 'error', error: error instanceof Error ? error.message : String(error) }
@@ -261,7 +287,7 @@ function budgetInfo(amount, currency, usedUsd, display) {
   }
 }
 
-async function buildDeepSeekSource(ctx, config, display, now) {
+async function buildDeepSeekSource(ctx, config, display, now, usage = null) {
   const base = {
     id: 'deepseek-official',
     label: config.label,
@@ -282,11 +308,7 @@ async function buildDeepSeekSource(ctx, config, display, now) {
   }
   const hasBudgets = ['fiveHour', 'weekly', 'monthly'].some((kind) => Number(config.budgets?.[kind]) > 0)
   if (config.showLocalSpend || hasBudgets) {
-    try {
-      base.localSpend = await deepseek.readLocalSpend()
-    } catch {
-      base.localSpend = null
-    }
+    base.localSpend = localSpendFrom(usage)
   }
   if (hasBudgets) {
     const spend = base.localSpend
@@ -340,9 +362,21 @@ export async function buildState(ctx, config, { force = false } = {}) {
   const now = Date.now()
   if (!force && cache.state && now - cache.at < CACHE_MS) return cache.state
   await ensureTier(ctx, config)
+  const goConfig = config.sources.opencodeGo
+  let models = null
+  if (goConfig.enabled) {
+    const resolved = await go.resolveKey(ctx, goConfig)
+    if (resolved.key) models = await go.fetchModels(resolved.key).catch(() => null)
+  }
+  const usage = await refreshUsage({
+    home: dshHome(),
+    models,
+    now,
+    budgetMs: force ? 2500 : 1200,
+  }).catch(() => null)
   const sources = []
-  if (config.sources.opencodeGo.enabled) sources.push(await buildGoSource(ctx, config.sources.opencodeGo, now))
-  if (config.sources.deepseekOfficial.enabled) sources.push(await buildDeepSeekSource(ctx, config.sources.deepseekOfficial, config.display, now))
+  if (config.sources.opencodeGo.enabled) sources.push(await buildGoSource(ctx, goConfig, now, models, usage))
+  if (config.sources.deepseekOfficial.enabled) sources.push(await buildDeepSeekSource(ctx, config.sources.deepseekOfficial, config.display, now, usage))
   const state = {
     version: 1,
     generatedAt: now,

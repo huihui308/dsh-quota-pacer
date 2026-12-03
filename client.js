@@ -417,7 +417,7 @@ window.__ModuleLoader__.load({
       return h('div', { className: 'qp-budgets' },
         h('div', { className: 'qp-budgets-head' },
           h('span', null, '消费预算'),
-          h('span', { className: 'qp-muted' }, '按本地账本估算')),
+          h('span', { className: 'qp-muted' }, '按本机会话日志估算')),
         BUDGET_ORDER.filter((kind) => windows[kind]).map((kind) => h(BudgetRow, { key: kind, kind, budget: windows[kind], display })))
     }
 
@@ -441,12 +441,13 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'qp-balance-main' }, fmtDisplayMoney(balance.total, balance.currency, display), h('small', null, display.currency || balance.currency)),
                 h('span', { className: 'qp-chip', 'data-tone': balance.available ? 'ok' : 'danger' }, balance.available ? '可用' : '不可用')),
               h('div', { className: 'qp-grid' },
-                h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '今日花费（本地账本）'), h('div', { className: 'qp-box-value' }, spend ? fmtDisplayMoney(spend.todayCost, 'USD', display) : '—')),
-                h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '本月花费（本地账本）'), h('div', { className: 'qp-box-value' }, spend ? fmtDisplayMoney(spend.monthCost, 'USD', display) : '—')),
+                h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '今日花费（本机日志）'), h('div', { className: 'qp-box-value' }, spend ? fmtDisplayMoney(spend.todayCost, 'USD', display) : '—')),
+                h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '本月花费（本机日志）'), h('div', { className: 'qp-box-value' }, spend ? fmtDisplayMoney(spend.monthCost, 'USD', display) : '—')),
                 h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '日均'), h('div', { className: 'qp-box-value' }, spend?.dailyAverage ? fmtDisplayMoney(spend.dailyAverage, 'USD', display) : '—')),
                 h('div', { className: 'qp-box' }, h('div', { className: 'qp-box-label' }, '按日均可撑'), h('div', { className: 'qp-box-value' }, runway !== null && Number.isFinite(runway) ? Math.floor(runway) + ' 天' : '—'))),
               h(BudgetPanel, { budgets: source.budgets, display }),
-              h('div', { className: 'qp-note' }, '余额来自官方 /user/balance；花费来自 cost-meter 账本，仅作参考。'))
+              h('div', { className: 'qp-note' }, '余额来自官方 /user/balance；花费由本机会话日志自记账（含峰谷倍率），未计价调用不计入。'
+                + (spend?.scan && spend.scan.complete === false ? ' 历史回填中 ' + (spend.scan.totalFiles - spend.scan.pendingFiles) + '/' + spend.scan.totalFiles + ' 个日志。' : '')))
             : h('div', { className: 'qp-empty' }, '暂无余额数据。'))
     }
 
@@ -523,8 +524,8 @@ window.__ModuleLoader__.load({
         h('div', { className: 'qp-fieldset', style: { display: providerSheet === 'deepseek-official' ? '' : 'none' } },
           h('h3', null, '本地花费'),
           h('div', { className: 'qp-row' },
-            h('label', { className: 'qp-check' }, h('input', { type: 'checkbox', checked: ds.showLocalSpend !== false, onChange: (e) => patchDs({ showLocalSpend: e.target.checked }) }), '显示本地账本花费与可撑天数')),
-          h('div', { className: 'qp-note' }, '本地花费来自 cost-meter 账本，只读；余额来自官方余额接口。')),
+            h('label', { className: 'qp-check' }, h('input', { type: 'checkbox', checked: ds.showLocalSpend !== false, onChange: (e) => patchDs({ showLocalSpend: e.target.checked }) }), '显示本机会话日志花费与可撑天数')),
+          h('div', { className: 'qp-note' }, '本地花费来自本机会话日志，只读；余额来自官方余额接口。')),
         h('div', { className: 'qp-fieldset', style: { display: providerSheet === 'deepseek-official' ? '' : 'none' } },
           h('h3', null, '消费预算（充值式）'),
           h('div', { className: 'qp-row' },
@@ -544,7 +545,7 @@ window.__ModuleLoader__.load({
               onChange: (e) => patchDsBudget(kind, e.target.value),
             }),
             h('span', { className: 'qp-muted' }, ds.budgetCurrency === 'CNY' ? '¥' : '$'))),
-          h('div', { className: 'qp-note' }, '金额按 cost-meter 本地账本估算：5 小时为滚动窗口，周/月按自然周/月；填写 0 表示不启用。显示时按上方「显示货币」和汇率换算；切换预算币种会按汇率换算已有金额。')),
+          h('div', { className: 'qp-note' }, '金额按本机会话日志自记账估算：5 小时为滚动窗口，周/月按自然周/月；填写 0 表示不启用。显示时按上方「显示货币」和汇率换算；切换预算币种会按汇率换算已有金额。')),
         h('div', { className: 'qp-fieldset' },
           h('h3', null, '外观与金额'),
           h('div', { className: 'qp-row' },
@@ -643,7 +644,7 @@ window.__ModuleLoader__.load({
             (phase.nextLabel || '—') + '转' + nextName + ' · ' + fmtShortDuration(remaining))) : null,
         ds && (ds.balance || ds.localSpend) ? h('div', {
           className: 'qp-side-money',
-          title: '余额来自官方 /user/balance；今日花费来自 cost-meter 账本（美元），按设置折算为 ' + (display.currency || 'CNY'),
+          title: '余额来自官方 /user/balance；今日花费来自本机会话日志（美元），按设置折算为 ' + (display.currency || 'CNY'),
         },
           h('span', { className: 'qp-side-money-item' },
             h('span', { className: 'qp-side-money-label' }, '余额'),
